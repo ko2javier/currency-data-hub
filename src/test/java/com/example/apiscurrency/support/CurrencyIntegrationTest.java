@@ -4,7 +4,7 @@ import com.example.apiscurrency.client.WeatherClient;
 import com.example.apiscurrency.currency.client.CurrencyClient;
 import com.example.apiscurrency.kafka.KafkaEventProducer;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -60,15 +60,15 @@ public abstract class CurrencyIntegrationTest {
         REDIS.start();
     }
 
-    @MockBean
+    @MockitoBean
     protected KafkaEventProducer kafkaEventProducer;
 
     /** Lo que habla con Open-Meteo. Se sustituye: es una API de terceros. */
-    @MockBean
+    @MockitoBean
     protected WeatherClient weatherClient;
 
     /** Lo que habla con la API de divisas. Se sustituye por lo mismo. */
-    @MockBean
+    @MockitoBean
     protected CurrencyClient currencyClient;
 
     @DynamicPropertySource
