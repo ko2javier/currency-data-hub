@@ -23,7 +23,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * La cache de tres niveles de WeatherService, con Redis y MySQL de verdad:
+ * La cache de tres niveles de WeatherService, con Redis y Postgres de verdad:
  *
  * <pre>
  *   1. Redis            (TTL 10 min)   weather:{ciudad}
@@ -137,7 +137,7 @@ class WeatherCacheIT extends CurrencyIntegrationTest {
         verify(weatherClient, times(2)).getWeather(CIUDAD);
         // Esto es lo que ningun mock del repositorio puede decir: weather_cache
         // tiene UNIQUE(city). Si el servicio insertara en vez de reutilizar la
-        // fila, MySQL lo rechazaria con un error de clave duplicada.
+        // fila, la base lo rechazaria con un error de clave duplicada.
         assertThat(tabla.count()).isEqualTo(1);
         assertThat(tabla.findByCity(CIUDAD).orElseThrow().getTemperature()).isEqualTo(30.0);
     }

@@ -23,9 +23,9 @@ Weather and currency REST API with a multilevel cache strategy. Part of the [KO2
 
 ```
 Request → Redis (10 min TTL)
-        → MySQL (record < 10 min old)
+        → PostgreSQL (record < 10 min old)
         → External API (Open-Meteo / open.er-api.com)
-        → Stale MySQL record (last resort — prevents hard failures)
+        → Stale PostgreSQL record (last resort — prevents hard failures)
 ```
 
 This means the service never returns a 500 due to upstream unavailability — it falls back to the last known good value.
@@ -45,11 +45,11 @@ All requests go through the Gateway at `api.ko2-oreilly.com`. Authentication is 
 |---|---|
 | Runtime | Java 21 |
 | Framework | Spring Boot 3.5.16 |
-| Persistence | Spring Data JPA + MySQL (Aiven) |
+| Persistence | Spring Data JPA + PostgreSQL 18 (self-hosted on the VPS, its own database and role; MySQL on Aiven until November 2026) |
 | Cache | Redis 7.2 (self-hosted, same Docker network) |
 | External APIs | Open-Meteo (weather), open.er-api.com (currency) |
 | Docs | SpringDoc OpenAPI 3 (Swagger UI) |
-| Tests | JUnit 5 + Mockito + Testcontainers (real MySQL and Redis) — 40 tests, 64% instruction coverage (JaCoCo) |
+| Tests | JUnit 5 + Mockito + Testcontainers (real PostgreSQL and Redis) — 43 tests |
 | Build | Gradle |
 | Deploy | GitHub Actions → ghcr.io → Hetzner VPS, pinned by commit SHA |
 
@@ -60,7 +60,7 @@ All requests go through the Gateway at `api.ko2-oreilly.com`. Authentication is 
 # Report: build/reports/jacoco/test/html/index.html
 ```
 
-Two layers. **Unit tests** (Mockito) cover the decision logic of `WeatherService` and `CurrencyService` and the controllers. **Integration tests** run against a **real MySQL and a real Redis** in containers (Testcontainers), because the thing worth proving here is the three-level cache itself: what one level writes, the next one reads.
+Two layers. **Unit tests** (Mockito) cover the decision logic of `WeatherService` and `CurrencyService` and the controllers. **Integration tests** run against a **real PostgreSQL and a real Redis** in containers (Testcontainers), because the thing worth proving here is the three-level cache itself: what one level writes, the next one reads. The PostgreSQL is the production version (18.7) started from `src/main/resources/db/schema-postgres.sql`, the same file the production database was created from. Hibernate (`ddl-auto=update`) could create the tables itself, but not the ICU collation that keeps MySQL's behaviour of treating `cadiz` and `cádiz` as the same city; `CollationIT` pins it and fails without it.
 
 What the integration tests pin:
 
@@ -77,7 +77,7 @@ CI runs all of it on every push to `master` **before** anything is built or depl
 ## Deployment
 
 ```
-push to master ──▶ tests          40 tests, real MySQL + Redis via Testcontainers
+push to master ──▶ tests          43 tests, real PostgreSQL + Redis via Testcontainers
                      └──▶ build   image to ghcr.io, tagged `latest` and the commit SHA
                             └──▶ deploy   SSH: pull that SHA, restart, wait for 200
 ```

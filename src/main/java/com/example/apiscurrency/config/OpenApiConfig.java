@@ -31,7 +31,7 @@ public class OpenApiConfig {
 
                                         Demo accounts: `user` / `user123` (ROLE_USER) and `admin` / `admin123` (ROLE_ADMIN).
 
-                                        Weather and currency data comes out of a four-level cache: Redis, then MySQL, then the upstream API, falling back to the stale MySQL row if the upstream is down. A repeated query is served from Redis in under a millisecond.
+                                        Weather and currency data comes out of a four-level cache: Redis, then PostgreSQL, then the upstream API, falling back to the stale PostgreSQL row if the upstream is down. A repeated query is served from Redis in under a millisecond.
                                         """))
                         .addServersItem(new Server()
                                 .url(gatewayUrl)

@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * La cache de tres niveles de CurrencyService (Redis -> tabla currency_cache ->
- * API de divisas, con la tabla como respaldo si la API cae), con Redis y MySQL
+ * API de divisas, con la tabla como respaldo si la API cae), con Redis y Postgres
  * de verdad. Es la gemela de {@code WeatherCacheIT}; los comentarios largos
  * estan alli.
  *

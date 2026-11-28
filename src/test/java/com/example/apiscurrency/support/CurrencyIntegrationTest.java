@@ -8,22 +8,28 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
  * Base de los tests de integracion del servicio de clima y divisas.
  *
- * <p>Esta aplicacion tiene una cache de TRES niveles (Redis -> tabla de MySQL ->
+ * <p>Esta aplicacion tiene una cache de TRES niveles (Redis -> tabla de la base ->
  * API externa, con la tabla como respaldo si la API cae), y esa es la pieza que
  * un mock no puede demostrar: WeatherServiceTest y CurrencyServiceTest ya
  * comprueban la logica con Mockito, pero con Redis y la tabla sustituidos no
  * se ve que lo que se escribe en uno se lee del otro, ni que el indice UNIQUE
  * de la tabla aguanta una actualizacion.
  *
- * <p><b>MySQL y Redis son de verdad, en contenedores.</b> Este servicio va con
- * ddl-auto=update, asi que Hibernate crea las tablas solo: no hace falta un
- * schema.sql.
+ * <p><b>Postgres y Redis son de verdad, en contenedores.</b> El Postgres es el
+ * mismo 18.7 que el de produccion (hasta el 2026-11-28 era un MySQL 8.0, la base
+ * de Aiven), y arranca con {@code db/schema-postgres.sql}, el fichero con el que
+ * se creo la base de produccion.
+ *
+ * <p>ANTES: "Este servicio va con ddl-auto=update, asi que Hibernate crea las
+ * tablas solo: no hace falta un schema.sql". Con MySQL era cierto. En Postgres
+ * Hibernate las crearia sin la collation que hace que 'Cadiz' y 'Cádiz' sean
+ * la misma ciudad, y los tests pasarian contra una base que no es la real.
  *
  * <p><b>Lo unico que se sustituye es lo que sale de la maquina:</b> los dos
  * clientes HTTP (Open-Meteo y la API de divisas) y el productor de Kafka. Un
@@ -41,15 +47,16 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class CurrencyIntegrationTest {
 
-    private static final MySQLContainer<?> MYSQL =
-            new MySQLContainer<>(DockerImageName.parse("mysql:8.0"));
+    private static final PostgreSQLContainer<?> POSTGRES =
+            new PostgreSQLContainer<>(DockerImageName.parse("postgres:18.7-alpine"))
+                    .withInitScript("db/schema-postgres.sql");
 
     protected static final GenericContainer<?> REDIS =
             new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
                     .withExposedPorts(6379);
 
     static {
-        MYSQL.start();
+        POSTGRES.start();
         REDIS.start();
     }
 
@@ -66,9 +73,9 @@ public abstract class CurrencyIntegrationTest {
 
     @DynamicPropertySource
     static void propiedades(DynamicPropertyRegistry registro) {
-        registro.add("DB_URL", MYSQL::getJdbcUrl);
-        registro.add("DB_USERNAME", MYSQL::getUsername);
-        registro.add("DB_PASSWORD", MYSQL::getPassword);
+        registro.add("DB_URL", POSTGRES::getJdbcUrl);
+        registro.add("DB_USERNAME", POSTGRES::getUsername);
+        registro.add("DB_PASSWORD", POSTGRES::getPassword);
         registro.add("REDIS_URL", () -> "redis://" + REDIS.getHost() + ":" + REDIS.getFirstMappedPort());
         // Solo lo usa springdoc para pintar la URL del servidor en el Swagger.
         registro.add("GATEWAY_URL", () -> "http://localhost");
